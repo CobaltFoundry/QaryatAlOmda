@@ -248,3 +248,8 @@ h3.sub { margin: 14px 4px 6px; font-size: 15px; color: var(--gold); }
 .hint { display: block; margin: 10px 4px; opacity: .7; }
 .card > b, .card > small { display: block; margin-bottom: 4px; }
 .card > .btn { width: 100%; margin-top: 4px; }
+
+.ticker { overflow: hidden; white-space: nowrap; background: #0a1f20; border-top: 1px solid #1d4a4c; border-bottom: 1px solid #1d4a4c; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--gold); }
+#tickerTrack { display: inline-block; padding-inline-start: 100%; animation: tick 70s linear infinite; }
+@keyframes tick { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { #tickerTrack { animation: none; padding: 0 12px; } }

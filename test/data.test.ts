@@ -76,6 +76,9 @@ test('strings: only allowed placeholders, and required ones are present', () => 
     boost_on: ['minutes'],
     invite_friend: ['name'],
     tax_paid: ['bag', 'mult'],
+    news_rich: ['cash', 'asset', 'cps'],
+    news_event: ['event'],
+    news_guild: ['guild'],
     tax_jackpot: ['bag', 'mult'],
   };
   for (const [key, list] of Object.entries(strings)) {
