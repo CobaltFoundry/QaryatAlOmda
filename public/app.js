@@ -7,7 +7,7 @@ const BOT_USERNAME = 'QaryatAlOmdaBot';
 /** Asset pictures live in /img/assets/<key>.<ext>. Missing ones fall back to the drawn icon. */
 const ASSET_IMAGES = true;
 const ASSET_IMAGE_EXT = 'jpg';
-const APP_VERSION = '0.16';
+const APP_VERSION = '0.16.1';
 
 // Remember which pictures do not exist (for a day) so we do not request them again and again.
 const MISS_KEY = 'omda_img_miss_v1';
@@ -938,19 +938,33 @@ function etaText(sec) {
   if (sec < 86400) return ar(Math.ceil(sec / 3600)) + ' ساعة';
   return 'أكتر من يوم';
 }
-// Funny news strip. Built from the pools plus a few lines that mention the player's own state.
-function buildNews() {
+// Breaking-news box: one headline at a time, swapped every ~10 seconds.
+let newsQueue = [];
+function refillNews() {
   if (!V) return;
-  const items = [];
-  const pool = [...(strings.news || [])].sort(() => Math.random() - 0.5).slice(0, 7);
-  items.push(...pool);
+  const items = [...(strings.news || [])].sort(() => Math.random() - 0.5).slice(0, 12);
   const best = V.assets.filter((x) => x.level > 0).sort((x, y) => y.cost - x.cost)[0];
   if (cash >= 1e6) items.splice(2, 0, say('news_rich', { cash: fmt(cash), asset: best ? best.name : 'عربية فول', cps: fmt(curCps()) }));
-  if (V.event && !V.event.claimed) items.splice(1, 0, say('news_event', { event: V.event.name }));
-  if (V.guild && V.guild.name) items.splice(3, 0, say('news_guild', { guild: V.guild.name }));
-  $('#tickerTrack').textContent = items.join('   •   ');
+  if (V.event && !V.event.claimed) items.unshift(say('news_event', { event: V.event.name }));
+  if (V.guild && V.guild.name) items.splice(4, 0, say('news_guild', { guild: V.guild.name }));
+  newsQueue = items;
 }
-setInterval(buildNews, 120000);
+function nextNews() {
+  const el = $('#newsText');
+  if (!newsQueue.length) refillNews();
+  const text = newsQueue.shift();
+  if (!text) return;
+  el.classList.add('out');
+  setTimeout(() => {
+    el.textContent = text;
+    el.classList.remove('out');
+  }, 400);
+}
+setInterval(nextNews, 10000);
+function buildNews() {
+  refillNews();
+  nextNews();
+}
 
 function updateGoal() {
   const box = $('#goal');
