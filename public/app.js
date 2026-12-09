@@ -2,12 +2,13 @@
 // The server owns every game rule; this file only draws what the server sends,
 // keeps the cash number ticking smoothly between requests, and batches taps.
 import { formatNumber, formatRate, toArabicDigits } from './format.js';
+import { play as sfx, isOn as sfxOn, setOn as sfxSet } from './sfx.js';
 
 const BOT_USERNAME = 'QaryatAlOmdaBot';
 /** Asset pictures live in /img/assets/<key>.<ext>. Missing ones fall back to the drawn icon. */
 const ASSET_IMAGES = true;
 const ASSET_IMAGE_EXT = 'jpg';
-const APP_VERSION = '0.16.1';
+const APP_VERSION = '0.17';
 
 // Remember which pictures do not exist (for a day) so we do not request them again and again.
 const MISS_KEY = 'omda_img_miss_v1';
@@ -167,6 +168,21 @@ const ERRORS = {
   try_again: () => 'جرب تاني',
 };
 
+// Which sound each successful action makes.
+const SOUND_FOR = {
+  '/api/buy': 'buy',
+  '/api/upgrade': 'upgrade',
+  '/api/prestige-buy': 'upgrade',
+  '/api/prestige': 'levelup',
+  '/api/streak': 'coins',
+  '/api/quest/claim': 'coins',
+  '/api/bag': 'coins',
+  '/api/event/claim': 'coins',
+  '/api/waseta': 'coins',
+  '/api/ad/claim': 'coins',
+  '/api/tax/pay': 'coins',
+  '/api/tax/dodge': 'dodge',
+};
 async function act(path, body) {
   await flushTaps();
   let r;
@@ -178,9 +194,11 @@ async function act(path, body) {
   }
   if (r.view) applyView(r.view);
   if (!r.ok) {
+    sfx('error');
     toast((ERRORS[r.error] || (() => 'حصل خطأ، جرب تاني'))());
     return null;
   }
+  sfx(SOUND_FOR[path] || 'click');
   return r;
 }
 
@@ -791,6 +809,7 @@ function doTap(clientX, clientY) {
 
 const tapBtn = $('#tapBtn');
 tapBtn.addEventListener('pointerdown', (e) => {
+  sfx('tap');
   e.preventDefault();
   tapBtn.classList.add('press');
   doTap(e.clientX, e.clientY);
@@ -905,10 +924,17 @@ $('#bag').addEventListener('click', takeBag);
 $('#adminBtn').addEventListener('click', () => goTo('admin'));
 $('#inviteBtn').addEventListener('click', invite);
 $('#wasetaBtn').addEventListener('click', claimWaseta);
+const paintSound = () => ($('#soundBtn').textContent = sfxOn() ? '🔊' : '🔇');
+paintSound();
+$('#soundBtn').addEventListener('click', () => {
+  sfxSet(!sfxOn());
+  paintSound();
+});
 $('#taxPay').addEventListener('click', async () => {
   const r = await act('/api/tax/pay', {});
   if (r) {
     haptic(r.mult >= 5 ? 'success' : 'light');
+    if (r.mult >= 5) sfx('jackpot');
     toast(say(r.mult >= 5 ? 'tax_jackpot' : 'tax_paid', { bag: fmt(r.bag), mult: ar(r.mult) }));
   }
 });
